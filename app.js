@@ -30,7 +30,7 @@ function platePhoto(cuisine, caption=false) {
 }
 
 function updatePairForm() {
-  $('pair-city').value=state.filters.city;
+  $('pair-city').value=state.filters.city==='全部城市' ? '' : state.filters.city;
   $('pair-cuisine').value=state.filters.cuisine;
   $('pair-photo').innerHTML=platePhoto(state.filters.cuisine,true);
   $('scope-photo').innerHTML=platePhoto(state.filters.cuisine,true);
@@ -40,11 +40,11 @@ function updatePairForm() {
 function updatePairSummary() {
   $('pair-scope').textContent = state.filters.year + ' · ' + fmt(state.rows.length) + ' 条样本评论';
   const demo = state.data?.meta.mode==='demo';
-  $('pair-title').textContent = demo ? '听听食客怎么说。' : '挑两家，比一比。';
-  $('pair-start').textContent = demo ? '读评论 ↗' : '开始对选 ↗';
-  $('pair-start').disabled = state.busy || !state.rows.length;
+  $('pair-title').textContent = demo ? '按口味读评论' : '按口味挑餐厅';
+  $('pair-start').textContent = demo ? '读评论 ↗' : '比较餐厅 ↗';
+  $('pair-start').disabled = state.busy || !state.data || (!state.rows.length && state.filters.city!=='全部城市');
 }
-$('pair-city').onchange = event=>updateFilters({city:event.target.value});
+$('pair-city').onchange = event=>updateFilters({city:event.target.value || '全部城市'});
 $('pair-cuisine').onchange = event=>updateFilters({cuisine:event.target.value});
 $('pair-form').onsubmit = event => {
   event.preventDefault();
@@ -135,21 +135,44 @@ function drawRestaurants() {
     .filter(store => store.items[0].restaurant && store.count >= Math.max(4,Math.ceil(state.rows.length*.003)))
     .sort((a,b)=>b.avg-a.avg||b.count-a.count).slice(0,4);
   const list = $('restaurant-list');
-  list.innerHTML = stores.map((store,index)=>{
+  list.replaceChildren();
+  for(const store of stores) {
     const first=store.items[0];
-    return `<details class="store-reviews"><summary class="restaurant-row">
-      <span class="restaurant-num">${String(index+1).padStart(2,'0')}</span>
-      <span class="restaurant-text"><strong>${esc(first.restaurant)}</strong><span>${esc(first.city)} · ${esc(first.cuisine)}</span></span>
-      <span class="restaurant-rating"><strong>${store.avg.toFixed(2)} ★</strong><small>${fmt(store.count)} 条评论 ▾</small></span>
-    </summary><div class="review-list"></div></details>`;
-  }).join('') || '<p class="card-description">当前范围内没有评论量足够的餐厅。</p>';
-  list.querySelectorAll('.store-reviews').forEach((details,index)=>{
-    details.addEventListener('toggle',()=>{
-      if (details.open && !details.querySelector('.review-list').children.length)
-        displayStoreReviews(details.querySelector('.review-list'), stores[index].items.slice().reverse());
-    });
-  });
+    const card=document.createElement('div');
+    card.className='shelf-card';
+    card.innerHTML=`<div class="shelf-card-head"><span>${esc(first.city)} · ${esc(first.cuisine)}</span></div>
+      <button type="button" class="shelf-open" aria-haspopup="dialog"><strong>${esc(first.restaurant)}</strong>
+      <span><b>★ ${store.avg.toFixed(2)}</b> · ${fmt(store.count)} 条样本评论</span><span class="shelf-read">读食客原评 ↗</span></button>`;
+    card.querySelector('.shelf-card-head').append(favorites.button(first,{compact:true}));
+    card.querySelector('.shelf-open').onclick=()=>openStore(store);
+    list.append(card);
+  }
+  if (!stores.length) {
+    const message=document.createElement('p');
+    message.textContent=state.rows.length ? '这个范围内，单店样本还不足以入选。' : '当前范围没有评论。';
+    const reset=document.createElement('button');
+    reset.className='shelf-reset';
+    reset.textContent='放宽筛选';
+    reset.onclick=()=>updateFilters({city:'全部城市',cuisine:'全部菜系',year:'全部年份'});
+    message.append(' ',reset);
+    list.append(message);
+  }
 }
+
+function openStore(store) {
+  const first=store.items[0];
+  $('store-title').textContent=first.restaurant;
+  $('store-place').textContent=first.city+' · '+first.cuisine;
+  $('store-sample').textContent=store.avg.toFixed(2)+' ★ 样本均分 · '+fmt(store.count)+' 条评论 · '+state.filters.year;
+  $('store-save').replaceChildren(favorites.button(first));
+  const list=$('store-detail-reviews');
+  list.replaceChildren();
+  displayStoreReviews(list,[...store.items].reverse());
+  const firstReview=list.querySelector('details');
+  if (firstReview) firstReview.open=true;
+  $('store-dialog').showModal();
+}
+$('store-close').onclick=()=>$('store-dialog').close();
 
 function rowKeyForRestaurant(row) {
   return row.business_id || JSON.stringify([row.restaurant,row.city,row.state,row.cuisine]);
@@ -220,6 +243,7 @@ async function ask(question, requestedFilters) {
   if (!question || state.busy) return;
   const pageFilters = {...state.filters};
   state.busy = true;
+  $('follow-up').querySelector('button').disabled = true;
   cityGuide.syncAsk();
   $('pair-start').disabled = true;
   $('send-btn').disabled = true;
@@ -234,7 +258,7 @@ async function ask(question, requestedFilters) {
       minimum:d.minimum,ids:d.recommendations.map(row=>row.business_id)} : null;
     loading.remove();
     const reply = addChat('bot',d.answer,d.mode);
-    const openRestaurant = d.recommendations?.length ? renderRestaurantComparison(reply,d) : null;
+    const openRestaurant = d.recommendations?.length ? renderRestaurantComparison(reply,d,question) : null;
     if (d.analysis) renderAnswerChart(reply,d.analysis);
     renderReplyEvidence(reply,d.evidence || [],d.data_mode);
     if (d.warning) flash(d.warning);
@@ -245,6 +269,7 @@ async function ask(question, requestedFilters) {
     return {reply, error:true};
   } finally {
     state.busy = false;
+    $('follow-up').querySelector('button').disabled = false;
     if (state.data) updatePairSummary();
     $('send-btn').disabled = false;
     cityGuide.syncAsk();
@@ -256,15 +281,51 @@ async function init(){try{let res=await fetch('/api/data');if(!res.ok)throw Erro
  $('mode-badge').classList.toggle('demo',m.mode==='demo');$('mode-badge').textContent=m.mode==='demo'?'合成数据 · 仅供预览':'真实历史数据';$('report-date').textContent=state.all.length?`${state.all[0].date.slice(0,7)} — ${state.all.at(-1).date.slice(0,7)}`:'暂无日期';
  $('data-state').textContent=m.mode==='demo'?'SYNTHETIC DEMO / 非真实餐厅统计':'HISTORICAL REVIEWS / 真实历史评论';$('data-note').textContent=m.mode==='demo'?'当前为生成的演示记录，导入公开真实样本后会自动切换':(m.source||'历史餐饮评论数据');
  fillSelect('city-select',[...new Set(state.all.map(r=>r.city))].sort(),'全部城市');fillSelect('cuisine-select',[...new Set(state.all.map(r=>r.cuisine))].sort(),'全部菜系');fillSelect('year-select',[...new Set(state.all.map(r=>r.date.slice(0,4)))].sort().reverse(),'全部年份');
- for (const key of ['city','cuisine']) $('pair-'+key).replaceChildren(...Array.from($(key+'-select').options, option=>option.cloneNode(true)));
+ const cityOptions=group(state.all,'city').sort((a,b)=>b.count-a.count);
+ const cityPicker=$('pair-city');
+ cityPicker.replaceChildren(new Option('选择城市',''));
+ const popular=document.createElement('optgroup');
+ popular.label='评论较多的城市';
+ for (const c of cityOptions.slice(0,8)) popular.append(new Option(c.name,c.name));
+ const remaining=document.createElement('optgroup');
+ remaining.label='其他城市';
+ for (const c of cityOptions.slice(8).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))) remaining.append(new Option(c.name,c.name));
+ cityPicker.append(popular,remaining);
+ $('pair-cuisine').replaceChildren(...Array.from($('cuisine-select').options,option=>option.cloneNode(true)));
+ favorites.ready();
  try{let status=await(await fetch('/api/status')).json();$('ai-mode').textContent=status.connected?'AI + RAG':'本地评论检索';$('ai-subtitle').textContent=status.connected?'AI 将结合统计结果与原始评论证据作答':'尚未填写 API Key：先用统计与评论检索体验功能'}catch{}
  update();}catch(e){$('mode-badge').textContent='连接失败';$('trend-chart').innerHTML='<p class="card-description" style="padding:70px 0">'+esc(e.message)+'。请先运行 start.bat，而不是双击 HTML 文件。</p>';flash(e.message)}}
 for(let k of ['city','cuisine','year'])$(k+'-select').addEventListener('change',e=>updateFilters({[k]:e.target.value}));
 $('reset-btn').addEventListener('click',()=>updateFilters({city:'全部城市',cuisine:'全部菜系',year:'全部年份'}));
 document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{state.range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));drawTrend()}));
-document.querySelectorAll('[data-question]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.question)));
-$('chat-form').addEventListener('submit',e=>{e.preventDefault();const input=$('chat-input');if (!state.busy && input.value.trim()) {ask(input.value);input.value=''}});
-$('info-btn').addEventListener('click',explainSource);$('footer-info-btn').addEventListener('click',explainSource);$('close-dialog').addEventListener('click',()=>$('info-dialog').close());
+function askFromHome(question) {
+  if (!question.trim() || state.busy) return;
+  ask(question);
+  $('chat-thread').scrollIntoView({block:'nearest'});
+}
+document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>askFromHome(b.dataset.question));
+for (const [form,field] of [['chat-form','chat-input'],['follow-up','follow-input']]) {
+  $(form).onsubmit=event=>{
+    event.preventDefault();
+    const input=$(field);
+    if (!state.busy && input.value.trim()) { askFromHome(input.value); input.value=''; }
+  };
+}
+const chapterLinks=[...document.querySelectorAll('.mast nav a')];
+let currentChapter;
+function markChapter() {
+  const line=document.querySelector('.mast').getBoundingClientRect().bottom+50;
+  const active=chapterLinks.filter(link=>$(link.hash.slice(1)).getBoundingClientRect().top<=line).pop() || chapterLinks[0];
+  if (active===currentChapter) return;
+  currentChapter=active;
+  for (const link of chapterLinks) {
+    if (link===active) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('scroll',markChapter,{passive:true});
+markChapter();
+$('footer-info-btn').addEventListener('click',explainSource);$('close-dialog').addEventListener('click',()=>$('info-dialog').close());
 cityGuide.start();
 init();
 setInterval(async()=>{if(!state.data||state.data.meta.mode!=='demo')return;try{let s=await(await fetch('/api/status')).json();if(s.mode==='real')location.reload()}catch{}},10000);
@@ -561,19 +622,19 @@ function renderAnswerChart(reply, analysis) {
   chart.innerHTML = values.map(([name,value])=>`<div class="hist-row"><span>${esc(name)}${ranking?'':' 星'}</span><span class="hist-track"><i style="width:${100*value/max}%"></i></span><span class="hist-num">${ranking?value.toFixed(2):fmt(value)}</span></div>`).join('');
 }
 
-function renderRestaurantComparison(reply, result) {
+function renderRestaurantComparison(reply, result, question) {
   const items = result.recommendations;
   const scoped = getRows(result.filters);
   const samples = items.map(item=>scoped.filter(r=>r.business_id===item.business_id).reverse());
   const section = document.createElement('section');
   section.className = 'reply-tool';
   section.innerHTML = `<header><h3>${items.length>1?'餐厅对选':'看看这家店'}</h3><small>本次推荐 · ${items.length} 家候选</small></header>
-    <div class="taste-switch" role="group" aria-label="比较关注点"></div><div class="pair-grid"></div>`;
+    <div class="taste-switch" role="group" aria-label="比较关注点"></div><div class="pair-grid"></div><details class="pick-method"><summary>这些餐厅怎么选出来的？</summary><p>按历史商家评分（75%）和对数归一化总评论量（25%）排序。切换关注点会筛选两家店各自的评论。</p></details>`;
   reply.append(section);
   const slots = items.slice(0,2).map((_,i)=>i);
   const topics = ['综合','味道','服务','排队'];
   const patterns = new Map(TOPICS.map(([name,keys])=>[name,topicPattern(keys)]));
-  let lens = '综合';
+  let lens = topics.slice(1).find(name=>question.includes(name)) || (/等位|等餐|排长队/.test(question) ? '排队' : /口味/.test(question) ? '味道' : '综合');
   const switches = section.querySelector('.taste-switch');
   const panels = slots.map((_,side)=>{
     const panel=document.createElement('section');
@@ -612,6 +673,7 @@ function renderRestaurantComparison(reply, result) {
         '<p class="pair-empty">这组样本里还没有提及该话题的评论。</p>'}
         <div class="pair-links">${shown.length ? '<details><summary>读完整评论（'+fmt(shown.length)+'）</summary><div class="review-list"></div></details>' : ''}
         <button type="button">探索所在城市 ↗</button></div>`;
+      if (rows.length) body.querySelector('.pair-links').append(favorites.button(rows[0]));
       const details=body.querySelector('details');
       if(details) details.ontoggle=()=>{
         const list=details.querySelector('.review-list');

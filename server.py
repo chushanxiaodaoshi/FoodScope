@@ -36,6 +36,34 @@ def tokens(s):
  grams=[x[i:i+2] for x in zh for i in range(len(x)-1)]
  return eng+grams
 
+
+DISH_CUISINES = {
+ '寿司':'日料', '刺身':'日料', '日式拉面':'日料', '日本料理':'日料', '日式':'日料',
+ '汉堡':'美式', '三明治':'美式', '比萨':'披萨', '意面':'意大利菜', '意大利面':'意大利菜',
+ '塔可':'墨西哥菜', '墨西哥卷':'墨西哥菜', '咖啡':'咖啡甜点', '甜品':'咖啡甜点',
+ '甜点':'咖啡甜点', '可颂':'咖啡甜点', '饺子':'中餐', '点心':'中餐', '烤虾':'海鲜',
+ '烤肋排':'烧烤', '牛排':'烧烤', '泰国菜':'亚洲融合', '韩式拌饭':'亚洲融合',
+}
+
+def mentioned_label(question, names):
+ for label in sorted(names, key=len, reverse=True):
+  pattern = re.escape(label)
+  if label.isascii():
+   pattern = r'(?<![a-z])' + pattern + r'(?![a-z])'
+  if re.search(pattern, question, re.I):
+   return label
+ return None
+
+def restaurant_request(question, cuisine):
+ if re.search(r'推荐|找.{0,8}(?:餐厅|日料|中餐)|recommend', question, re.I):
+  return True
+ if re.search(r'趋势|差评|抱怨|负面|评分分布|热力图|箱线|散点|相关性', question):
+  return False
+ if re.search(r'想[吃喝]|去(?:哪儿|哪里)吃|吃什么好|找(?:一|两|几)?家', question):
+  return True
+ return bool(re.search(r'哪里有|哪儿有|哪里吃|哪家|哪几家|有没有', question)
+             and (cuisine or re.search(r'餐厅|饭店|好吃的', question)))
+
 KEYWORDS={
  '服务':['service','staff','waiter','waitress','wait','friendly','rude','slow','服务','排队','态度'],
  '口味':['food','taste','fresh','delicious','flavor','meal','tasty','bland','口味','味道','好吃'],
@@ -151,7 +179,7 @@ def llm_answer(query, filters, context, config, meta):
  with urllib.request.urlopen(req,timeout=35) as res: obj=json.loads(res.read())
  return obj['choices'][0]['message']['content']
 
-PUBLIC_FILES = ('/', '/index.html', '/app.js', '/styles.css', '/city-guide.js', '/city-atlas.json', '/cuisine-plates.jpg')
+PUBLIC_FILES = ('/', '/index.html', '/app.js', '/styles.css', '/city-guide.js', '/city-atlas.json', '/cuisine-plates.jpg', '/favorites.js', '/favorites.css')
 
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
@@ -208,19 +236,17 @@ class Handler(SimpleHTTPRequestHandler):
    else:
     previous=None
    rows=filtered(data['reviews'],filters)
-   recommendation_requested = re.search(r'推荐|找.{0,8}(?:餐厅|日料|中餐)|recommend', q, re.I)
-   if recommendation_requested or previous:
-    from prepare_data import CITY
+   from prepare_data import CITY, MAPPING
+   cuisines = {alias:name for name, aliases in MAPPING if name!='其他餐饮' for alias in aliases}
+   cuisines.update(DISH_CUISINES)
+   cuisines.update({r['cuisine']:r['cuisine'] for r in data['reviews']})
+   dish = mentioned_label(q,cuisines)
+   if restaurant_request(q,dish) or previous:
     aliases = {**{r['city']:r['city'] for r in data['reviews']}, **CITY, '纽约':'New York'}
-    cuisines = {r['cuisine']:r['cuisine'] for r in data['reviews']}
-    cuisines.update({'日本料理':'日料','日式':'日料','泰国菜':'泰国菜'})
     filters = dict(filters)
-    for dimension, names in (('city', aliases), ('cuisine', cuisines)):
-     for label in sorted(names,key=len,reverse=True):
-      pattern = r'(?<![a-z])' + re.escape(label) + r'(?![a-z])' if label.isascii() else re.escape(label)
-      if re.search(pattern,q,re.I):
-       filters[dimension] = names[label]
-       break
+    city = mentioned_label(q,aliases)
+    if city:filters['city'] = aliases[city]
+    if dish:filters['cuisine'] = cuisines[dish]
     threshold = re.search(r'([1-5](?:\.\d+)?)\s*(?:星|分|以上|或更高)',q)
     rows = filtered(data['reviews'],filters)
     minimum=float(threshold[1]) if threshold else float((previous or {}).get('minimum',0))
@@ -235,10 +261,15 @@ class Handler(SimpleHTTPRequestHandler):
      for candidates in ([r for r in reviews if r['rating'] >= 4],
                         [r for r in reviews if r['rating'] <= 2]):
       evidence.extend(retrieval(candidates,q,{},limit=1))
-    scope = ' / '.join(str(filters.get(k) or default) for k,default in
-                       (('city','全部城市'),('cuisine','全部菜系'),('year','全部年份')))
-    answer = (f'{scope} · 找到 {len(matches)} 家候选。按历史商家评分（75%）和对数归一化总评论量（25%）排序。环境等偏好请对照原文，样本覆盖有限。'
-              if matches else f'{scope} · 当前样本没有符合条件且具有有效商家评分和评论量的餐厅。')
+    scope = ' · '.join(str(filters[k]) for k in ('city','cuisine','year')
+                       if filters.get(k) and not str(filters[k]).startswith('全部')) or '全部城市'
+    if matches:
+     action = '可以换店比较，也可以按话题翻看食客原评。' if len(matches) > 1 else '可以按话题翻看这家店的食客原评。'
+     answer = f'{scope}，找到 {len(matches)} 家餐厅。{action}'
+    else:
+     answer = f'{scope}暂时没有可推荐的餐厅。试试其他菜系，或放宽评分和年份条件。'
+    if dish and dish != cuisines[dish]:
+     answer += f' “{dish}”按{cuisines[dish]}类别查找，具体菜品供应需查看店内菜单。'
     self.send_json(dict(answer=answer, recommendations=matches, evidence=evidence,
                         tools=['search_restaurants','search_reviews'],
                         filters=filters, minimum=minimum, mode='local',data_mode=data['meta']['mode']))

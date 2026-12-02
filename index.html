@@ -1,18 +1,28 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>FoodScope · 城市餐饮指南</title><link rel="stylesheet" href="styles.css?v=guide11"></head>
-<body id="top"><header class="mast"><div class="wrap mast-inner"><a class="brand" href="#top"><i aria-hidden="true">✳</i>FoodScope</a><nav aria-label="主导航"><a href="#assistant-section">找餐厅</a><a href="#discover">逛城市</a><a href="#trend-section">看口碑</a><a href="#deep">深入探索</a></nav><button id="info-btn">数据来源 ↗</button></div></header>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>FoodScope · 城市餐饮指南</title><link rel="preload" href="cuisine-plates.jpg" as="image"><link rel="stylesheet" href="styles.css?v=guide12"><link rel="stylesheet" href="favorites.css"></head>
+<body id="top"><header class="mast"><div class="wrap mast-inner"><a class="brand" href="#top"><i aria-hidden="true">✳</i>FoodScope</a><nav aria-label="主导航"><a href="#assistant-section">找餐厅</a><a href="#discover">逛城市</a><a href="#trend-section">看口碑</a><a href="#deep">深入探索</a></nav><button id="favorites-open" type="button" aria-haspopup="dialog" disabled>想去清单</button></div></header>
 <main class="wrap"><section id="assistant-section" aria-labelledby="ask-title">
-<div class="opening"><div class="ask"><div class="byline">FoodScope 餐饮助手</div><h1 id="ask-title">下一餐，<br>想吃<span>点什么？</span></h1><p>从城市、菜系或用餐偏好出发，看看哪些餐厅值得一试。</p>
-<form id="chat-form"><input id="chat-input" aria-label="描述你的用餐需求" placeholder="想在哪里吃？有什么口味偏好？" maxlength="500" autocomplete="off"><button id="send-btn" type="submit">提问 ↗</button></form><div class="quick-prompts"><button data-question="推荐几家费城的日料餐厅">推荐费城日料 <span>↗</span></button><button data-question="最近的评分趋势怎样？是否出现下降？">最近口碑变好了吗？ <span>↗</span></button><button data-question="低分评论主要在抱怨什么？请提供原文证据。">差评都在说什么？ <span>↗</span></button></div></div>
-<form id="pair-form" class="pair-invite" aria-labelledby="pair-title">
-  <h2 id="pair-title">挑两家，比一比。</h2>
-  <div class="pair-picker"><div id="pair-photo"></div><div class="pair-fields"><label>去哪座城市<select id="pair-city"></select></label><label>想吃什么<select id="pair-cuisine"></select></label></div></div>
-  <div class="pair-start"><small id="pair-scope" aria-live="polite"></small><button id="pair-start" type="submit" disabled>开始对选 ↗</button></div>
-</form></div>
-<div class="topics-line"><b>从评论里找</b><div id="topics"></div></div>
-<div class="responses"><div id="chat-thread" tabindex="-1" aria-label="与餐饮助手的对话" aria-live="polite"><div class="welcome"></div></div></div>
+<div class="opening">
+  <div class="ask"><h1 id="ask-title">下一餐，<br>想吃<span>点什么？</span></h1>
+  <p>说说你想在哪里吃、喜欢什么。让助手帮你挑店，再看看食客怎么说。</p>
+  <form id="chat-form"><input id="chat-input" aria-label="描述你的用餐需求" placeholder="比如：费城想吃寿司，比较一下服务" maxlength="500" autocomplete="off"><button id="send-btn" type="submit">帮我找 ↗</button></form>
+  <div class="quick-prompts"><button data-question="费城想吃寿司，帮我比较一下服务">费城吃寿司 ↗</button><button data-question="坦帕哪里有好吃的披萨？">坦帕找披萨 ↗</button><button data-question="低分评论主要在抱怨什么？请提供原文证据。">读读差评 ↗</button></div></div>
+  <form id="pair-form" class="pair-invite" aria-labelledby="pair-title">
+    <div id="pair-photo"></div>
+    <div class="pair-controls"><h2 id="pair-title">按口味挑餐厅</h2>
+      <div class="pair-fields"><label>目的地<select id="pair-city" required><option value="">选择城市</option></select></label><label>想吃什么<select id="pair-cuisine"><option>全部菜系</option></select></label></div>
+      <div class="pair-start"><small id="pair-scope"></small><button id="pair-start" type="submit" disabled>比较餐厅 ↗</button></div>
+    </div>
+  </form>
+</div>
+<div class="responses"><div id="chat-thread" tabindex="-1" aria-label="与餐饮助手的对话" aria-live="polite"><div class="welcome"></div></div>
+<form class="follow-up" id="follow-up"><label for="follow-input">继续问</label><input id="follow-input" maxlength="500" autocomplete="off" placeholder="还有什么想了解的？"><button type="submit">发送 ↗</button></form></div>
+<article class="dining-shelf" id="dining-picks" aria-labelledby="shelf-title">
+  <header><div><h2 id="shelf-title">食客口碑选</h2><p class="shelf-note">从评论较多的餐厅中，按样本均分挑选。</p></div><span class="result-scope" id="restaurant-scope">全部城市</span></header>
+  <div id="restaurant-list"></div>
+</article>
 </section>
-<section id="discover" class="chapter"><header class="heading"><h2>城市餐饮指南</h2><p>选一座城市，让助手带你找当地的餐厅。</p></header><dl class="facts"><div><dt>收录评论</dt><dd><span id="kpi-count">—</span></dd><small id="kpi-count-note"></small></div><div><dt>评论均分</dt><dd><span id="kpi-rating">—</span></dd><small id="kpi-rating-note"></small></div><div><dt>好评占比</dt><dd><span id="kpi-positive">—</span></dd><small id="kpi-pos-note"></small></div><div><dt>覆盖菜系</dt><dd><span id="kpi-cuisines">—</span></dd><small id="kpi-cuisine-note"></small></div></dl>
+<section id="discover" class="chapter"><header class="heading"><h2>城市餐饮指南</h2><p>选一座城市，让助手带你找当地的餐厅。</p></header>
 <div class="scope"><div><b>筛选城市与菜系</b><small>同步更新地图、餐厅和口碑趋势</small></div><div class="fields"><label>城市<select id="city-select"><option>全部城市</option></select></label><div class="scope-cuisine"><div id="scope-photo"></div><label>菜系<select id="cuisine-select"><option>全部菜系</option></select></label></div><label>年份<select id="year-select"><option>全部年份</option></select></label><button id="reset-btn">重置</button></div></div>
 <section class="atlas" id="city-guide" aria-labelledby="atlas-title">
   <div class="atlas-map">
@@ -34,9 +44,10 @@
     <div id="atlas-picks"></div>
   </div>
 </section>
-<div class="choice-row"><article><h3>城市口碑比较</h3><p class="city-help">点击城市，查看下方分布图和餐厅。</p><div class="ranking-controls"><span>按样本评论均分比较</span></div><div id="city-ranking"></div><p id="city-feedback" role="status" aria-live="polite"></p></article><aside><h3>菜系口碑排行</h3><p class="city-help">点击菜系，查看下方分布图和餐厅。</p><div class="ranking-controls"><label>排序指标 <select id="ranking-metric"><option value="avg">平均星级</option><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option></select></label><label>显示 <select id="ranking-limit"><option>5</option><option selected>7</option><option>10</option></select> 项</label></div><div id="ranking"></div></aside></div>
-<div class="result-row"><article><header><h3 id="matrix-title">城市 × 菜系</h3><label>查看 <select id="matrix-metric"><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option><option value="mean">评论均分</option><option value="delta">相对当前样本均分</option></select></label></header><p id="matrix-summary" aria-live="polite"></p><div id="matrix"></div></article><article><header><h3>当前范围的餐厅</h3><span class="result-scope" id="restaurant-scope">全部城市</span></header><div id="restaurant-list"></div><a href="#chat-input">结合我的偏好，问问助手 ↗</a></article></div></section>
+<div class="choice-row"><article><h3>城市口碑比较</h3><p class="city-help">点击城市，筛选餐厅与分布图。</p><div class="ranking-controls"><span>按样本评论均分比较</span></div><div id="city-ranking"></div><p id="city-feedback" role="status" aria-live="polite"></p></article><aside><h3>菜系口碑排行</h3><p class="city-help">点击菜系，筛选餐厅与分布图。</p><div class="ranking-controls"><label>排序指标 <select id="ranking-metric"><option value="avg">平均星级</option><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option></select></label><label>显示 <select id="ranking-limit"><option>5</option><option selected>7</option><option>10</option></select> 项</label></div><div id="ranking"></div></aside></div>
+<div class="result-row"><article><header><h3 id="matrix-title">城市 × 菜系</h3><label>查看 <select id="matrix-metric"><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option><option value="mean">评论均分</option><option value="delta">相对当前样本均分</option></select></label></header><p id="matrix-summary" aria-live="polite"></p><div id="matrix"></div></article><aside class="scope-facts"><h3>这次选了多少样本？</h3><dl class="facts"><div><dt>收录评论</dt><dd><span id="kpi-count">—</span></dd><small id="kpi-count-note"></small></div><div><dt>评论均分</dt><dd><span id="kpi-rating">—</span></dd><small id="kpi-rating-note"></small></div><div><dt>好评占比</dt><dd><span id="kpi-positive">—</span></dd><small id="kpi-pos-note"></small></div><div><dt>覆盖菜系</dt><dd><span id="kpi-cuisines">—</span></dd><small id="kpi-cuisine-note"></small></div></dl><a href="#dining-picks">查看这些条件下的餐厅 ↑</a></aside></div></section>
 <section id="trend-section" class="chapter"><header class="heading"><h2>餐饮趋势与口碑</h2><p>把评分放回时间里，看看好评是否稳定。</p></header>
+<div class="topics-line"><b>从评论里找</b><div id="topics"></div></div>
 <p class="review-scope" id="review-scope" aria-live="polite"></p><div class="review-layout"><article><header><h3>月度口碑</h3><div class="segmented" role="group" aria-label="时间范围"><button data-range="12" class="active">近 12 个有评论月份</button><button data-range="24">近 24 个有评论月份</button><button data-range="all">全部</button></div></header><div class="trend-compare">
 <label>对照维度 <select id="trend-dimension"><option value="city">城市</option><option value="cuisine">菜系</option></select></label>
 <label>对照对象 <select id="trend-peer"><option value="">添加对照</option></select></label>
@@ -54,9 +65,12 @@
 </section>
 </main><footer class="wrap"><div class="brand">FoodScope</div><div><span id="mode-badge">—</span> · <span id="report-date">—</span><small id="data-state"></small><small id="data-note"></small></div><details><summary>助手与数据说明</summary><span id="ai-mode">—</span><p id="ai-subtitle"></p><button id="footer-info-btn">查看数据口径</button></details></footer>
 <div class="toast" id="toast" role="status"></div>
+  <dialog id="store-dialog" aria-labelledby="store-title"><div class="store-dialog-head"><div><p id="store-place"></p><h2 id="store-title"></h2></div><button type="button" aria-label="关闭餐厅详情" id="store-close">✕</button></div>
+    <div class="store-dialog-meta"><span id="store-sample"></span><span id="store-save"></span></div><div class="review-list" id="store-detail-reviews"></div></dialog>
   <dialog id="info-dialog"><div class="modal-head"><h2>这份美食报告的数据从哪来？</h2><button id="close-dialog" aria-label="关闭">✕</button></div><div id="info-content"></div></dialog>
-  <script src="city-guide.js?v=guide11"></script>
-  <script src="app.js?v=guide11"></script>
+  <script src="city-guide.js?v=guide12"></script>
+  <script src="favorites.js"></script>
+  <script src="app.js?v=guide12"></script>
 <script>
   // Reflect the existing filter and request states in both columns.
   const matrixPanel = document.getElementById('matrix');
