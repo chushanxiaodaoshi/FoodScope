@@ -63,17 +63,23 @@ const cityGuide = (() => {
       '，共有 ' + fmt(state.rows.length) + ' 条' + (demo ? '模拟评论。' : '评论。');
     el('atlas-back').hidden = !selectedCity;
     const options = selectedCity
-      ? group(getRows({...state.filters, cuisine:'全部菜系'}), 'cuisine').sort((a,b) => b.count-a.count).filter(p => p.name !== cuisine).map(p => p.name)
+      ? group(getRows({...state.filters, cuisine:'全部菜系'}), 'cuisine').sort((a,b) => b.count-a.count).map(p => p.name)
       : [...new Set(locations.map(p => p.city))];
     el('atlas-prompt').textContent = options.length ? (selectedCity ? '尝尝当地菜系' : '从热门城市出发') : '';
     const shortcuts = el('atlas-shortcuts');
     const hadFocus = shortcuts.contains(document.activeElement);
     shortcuts.replaceChildren();
-    for (const name of options.slice(0,3)) {
+    const visible = options.slice(0,3);
+    if (selectedCity && cuisine!=='全部菜系' && !visible.includes(cuisine)) visible.push(cuisine);
+    for (const name of visible) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = name;
-      button.onclick = () => selectedCity ? updateFilters({cuisine:name}) : selectCity(name);
+      if (selectedCity) {
+        button.insertAdjacentHTML('afterbegin',platePhoto(name));
+        button.setAttribute('aria-pressed',String(name===cuisine));
+        button.onclick = () => updateFilters({cuisine:name===cuisine ? '全部菜系' : name});
+      } else button.onclick = () => selectCity(name);
       shortcuts.append(button);
     }
     if (hadFocus) el('atlas-title').focus({preventScroll:true});
@@ -163,10 +169,7 @@ const cityGuide = (() => {
 
   el('atlas-back').onclick = () => selectCity('全部城市');
   function openReply(result, card) {
-    if (result.data) showEvidence(result.data.evidence || [], result.data.data_mode);
     const target = card || result.reply;
-    const details = card?.querySelector('details');
-    if (details) details.open = true;
     target.tabIndex = -1;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
@@ -187,7 +190,6 @@ const cityGuide = (() => {
     const result = await ask(scope+'｜'+question);
     if (id !== requestId || !result) return;
     const restaurants = result.data?.recommendations || [];
-    const cards = result.reply.querySelectorAll('.guide-pick');
     status.textContent = restaurants.length ? scope+' · 助手精选' :
       result.error ? '助手暂时无法回答，请稍后重试。' : result.data.answer;
     full.hidden = false;
@@ -196,7 +198,7 @@ const cityGuide = (() => {
       const pick = document.createElement('button');
       pick.type = 'button';
       pick.innerHTML = `<strong>${esc(item.name)}</strong><span>${esc(item.city)} · ${esc(item.cuisine)} · ${item.business_stars.toFixed(1)} ★</span><small>读这家店的评论 ↗</small>`;
-      pick.onclick = () => openReply(result,cards[index]);
+      pick.onclick = () => openReply(result,result.openRestaurant(index));
       picks.append(pick);
     });
   };

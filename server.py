@@ -151,7 +151,7 @@ def llm_answer(query, filters, context, config, meta):
  with urllib.request.urlopen(req,timeout=35) as res: obj=json.loads(res.read())
  return obj['choices'][0]['message']['content']
 
-PUBLIC_FILES = ('/', '/index.html', '/app.js', '/styles.css', '/city-guide.js', '/city-atlas.json')
+PUBLIC_FILES = ('/', '/index.html', '/app.js', '/styles.css', '/city-guide.js', '/city-atlas.json', '/cuisine-plates.jpg')
 
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
