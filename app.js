@@ -9,7 +9,7 @@ function group(rows,key){let map=new Map();for(let r of rows){let k=typeof key==
 function getRows(filters){return state.all.filter(r => (filters.city==='全部城市'||r.city===filters.city)&&(filters.cuisine==='全部菜系'||r.cuisine===filters.cuisine)&&(filters.year==='全部年份'||r.date.startsWith(filters.year)))}
 function updateFilters(patch){Object.assign(state.filters,patch);for(let k of ['city','cuisine','year'])$(k+'-select').value=state.filters[k];update()}
 function flash(text){let el=$('toast');el.textContent=text;el.style.display='block';clearTimeout(flash.timer);flash.timer=setTimeout(()=>{el.style.display='none'},2700)}
-function update(){state.rows=getRows(state.filters);drawKpis();drawRanking();drawRating();drawCities();drawRestaurants();drawTopics();syncTimeline();loadMatrix();}
+function update(){state.rows=getRows(state.filters);cityGuide.update();drawKpis();drawRanking();drawRating();drawCities();drawRestaurants();drawTopics();syncTimeline();loadMatrix();}
 function drawKpis(){let rs=state.rows,n=rs.length,stars=average(rs),good=rs.filter(r=>+r.rating>=4).length;
  $('kpi-count').textContent=fmt(n);$('kpi-rating').textContent=n?stars.toFixed(2):'—';$('kpi-positive').textContent=n?(good/n*100).toFixed(1)+'%':'—';$('kpi-cuisines').textContent=new Set(rs.map(r=>r.cuisine)).size;
  let g=group(rs,'cuisine').filter(v=>v.count>=Math.max(8,Math.ceil(n*.008))).sort((a,b)=>b.avg-a.avg||b.count-a.count);
@@ -174,7 +174,65 @@ const TOPICS=[['味道','food|tasty|flavor|delicious|taste|bland|fresh|meal|味�
 function drawTopics(){let rs=state.rows;let stats=TOPICS.map(([name,keys])=>{let re=new RegExp('\\b('+keys.split('|').filter(x=>/^[a-z]+$/.test(x)).join('|')+')\\b|'+keys.split('|').filter(x=>!/^[a-z]+$/.test(x)).join('|'),'i');return{name,n:rs.filter(r=>re.test(r.text)).length}}).sort((a,b)=>b.n-a.n);$('topics').innerHTML=stats.map(v=>`<button class="topic-chip" data-topic="${esc(v.name)}">${esc(v.name)} <span>${fmt(v.n)}</span></button>`).join('');$('topics').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>ask(`请检索历史评论，分析${b.dataset.topic}方面的好评和差评，并引用原文。`)));}
 function addChat(type,text,mode){let welcome=$('chat-thread').querySelector('.welcome');if(welcome)welcome.remove();let div=document.createElement('div');div.className='message '+type;if(type==='user')div.textContent=text;else div.innerHTML=`<div class="msg-head">${mode==='model'?'✳ AI 结合评论证据回答':'⌕ 本地数据分析 + 评论检索'}</div><div>${esc(text)}</div>`;$('chat-thread').append(div);$('chat-thread').scrollTop=$('chat-thread').scrollHeight;return div}
 let recommendationContext = null;
-async function ask(question){question=String(question||'').trim();if(!question||state.busy)return;const pageFilters={...state.filters};state.busy=true;$('send-btn').disabled=true;$('chat-input').value='';addChat('user',question);let loading=addChat('bot','正在整理当前统计结果，并查找对应的原始评论…','local');try{let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,filters:pageFilters,context:recommendationContext})});let d=await r.json();if(!r.ok)throw Error(d.error||'问答接口错误');recommendationContext = d.recommendations ? {filters:d.filters,page_filters:pageFilters,minimum:d.minimum,ids:d.recommendations.map(row=>row.business_id)} : null;loading.remove();let reply=addChat('bot',d.answer,d.mode);for(let item of d.recommendations||[]){let card=document.createElement('div');card.className='restaurant-row';card.innerHTML=`<div class="restaurant-text"><strong>${esc(item.name)}</strong><span>${esc(item.city)} · ${esc(item.cuisine)}</span></div><div class="restaurant-rating"><strong>${item.business_stars.toFixed(1)} ★</strong><small>${fmt(item.review_count)} 条总评论</small></div>`;reply.append(card)}if(d.analysis)renderAnswerChart(reply,d.analysis);showEvidence(d.evidence||[],d.data_mode);if(d.warning)flash(d.warning)}catch(e){loading.remove();addChat('bot','暂时无法完成回答：'+e.message+'。请确认服务正在运行。','local')}finally{state.busy=false;$('send-btn').disabled=false}}
+function recommendationCard(item, filters, rows) {
+  const card = document.createElement('div');
+  card.className = 'guide-pick';
+  card.innerHTML = `<div class="restaurant-row"><div class="restaurant-text"><strong>${esc(item.name)}</strong>
+    <span>${esc(item.city)} · ${esc(item.cuisine)}</span></div><div class="restaurant-rating">
+    <strong>${item.business_stars.toFixed(1)} ★</strong><small>${fmt(item.review_count)} 条商家总评论</small></div></div>
+    <div class="pick-actions"><details><summary>读这家店的样本评论（${fmt(rows.length)}）</summary><div class="review-list"></div></details>
+    <button type="button">探索所在城市 ↗</button></div>`;
+  const details = card.querySelector('details');
+  details.addEventListener('toggle', () => {
+    if (details.open && !details.querySelector('.review-list').children.length)
+      displayStoreReviews(details.querySelector('.review-list'), [...rows].reverse());
+  });
+  card.querySelector('.pick-actions > button').onclick = () => {
+    updateFilters({...filters, city:item.city, cuisine:item.cuisine});
+    $('atlas-title').focus({preventScroll:true});
+    $('city-guide').scrollIntoView({block:'center'});
+  };
+  return card;
+}
+
+async function ask(question) {
+  question = String(question||'').trim();
+  if (!question || state.busy) return;
+  const pageFilters = {...state.filters};
+  state.busy = true;
+  cityGuide.syncAsk();
+  $('send-btn').disabled = true;
+  addChat('user',question);
+  const loading = addChat('bot','正在整理当前统计结果，并查找对应的原始评论…','local');
+  try {
+    const response = await fetch('/api/chat', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question,filters:pageFilters,context:recommendationContext})});
+    const d = await response.json();
+    if (!response.ok) throw Error(d.error || '问答接口错误');
+    recommendationContext = d.recommendations ? {filters:d.filters,page_filters:pageFilters,
+      minimum:d.minimum,ids:d.recommendations.map(row=>row.business_id)} : null;
+    loading.remove();
+    const reply = addChat('bot',d.answer,d.mode);
+    if (d.recommendations?.length) {
+      const scopedRows = getRows(d.filters);
+      for (const item of d.recommendations) {
+        reply.append(recommendationCard(item,d.filters,scopedRows.filter(row=>row.business_id===item.business_id)));
+      }
+    }
+    if (d.analysis) renderAnswerChart(reply,d.analysis);
+    showEvidence(d.evidence||[],d.data_mode);
+    if (d.warning) flash(d.warning);
+    return {reply, data:d};
+  } catch (error) {
+    loading.remove();
+    const reply = addChat('bot','暂时无法完成回答：'+error.message+'。请确认服务正在运行。','local');
+    return {reply, error:true};
+  } finally {
+    state.busy = false;
+    $('send-btn').disabled = false;
+    cityGuide.syncAsk();
+  }
+}
 function showEvidence(items,mode){$('evidence-count').textContent=items.length+' 条证据';$('evidence-box').querySelectorAll('.evidence-item,.evidence-empty').forEach(e=>e.remove());let anchor=$('evidence-box').querySelector('.proof-note');if(!items.length){anchor.insertAdjacentHTML('beforebegin','<div class="evidence-empty">当前没有找到可引用的原始评论。</div>');return}items.forEach(x=>{let el=document.createElement('div');el.className='evidence-item';el.innerHTML=`<div class="evidence-num">[${esc(x.id)}] ${esc(x.restaurant||'餐厅评论')}</div><div class="evidence-text">${esc(x.text)}</div><div class="evidence-meta">${esc(x.date)} · ${esc(x.city)} · ${esc(x.cuisine)} · ${Number(x.rating).toFixed(1)} ★ · ${mode==='demo'?'合成演示记录':'原始 CSV 第 '+esc(x.source_row)+' 行'}</div>`;el.addEventListener('click',()=>el.classList.toggle('expanded'));anchor.before(el)});}
 function fillSelect(id,items,all){$(id).innerHTML=`<option>${esc(all)}</option>`+items.map(x=>`<option>${esc(x)}</option>`).join('')}
 function explainSource(){if(!state.data)return;let m=state.data.meta;$('info-content').innerHTML=`<div class="modal-body"><p><b>当前使用：</b>${esc(m.title)}</p><p><b>数据来源：</b>${esc(m.source)}</p>${m.source_url?`<p><a href="${esc(m.source_url)}" target="_blank" rel="noopener">查看公开数据出处 ↗</a></p>`:''}<p><b>评论均分：</b>样本里每条评论的星级取算术平均，不等于实时餐厅评分。评论数量不能被视为真实客流或销量。</p><p><b>趋势：</b>按每条评论日期计算月均分和评论条数。时间段里有时样本较少，趋势仅供观察。</p><p><b>可信问答：</b>先做本地统计，再按当前城市、菜系、年份检索原始评论。配置模型后，模型根据这些内容作答；原文证据包含日期与来源编号。RAG 可以降低幻觉风险，但不能直接证明因果关系。</p><p><b>特别提醒：</b>${esc(m.note||'无')}</p><p><b>API Key：</b>仅在本地 <code>config.local.json</code> 填写；由 Python 服务读取，浏览器不会接收密钥。</p></div>`;$('info-dialog').showModal()}
@@ -188,8 +246,9 @@ for(let k of ['city','cuisine','year'])$(k+'-select').addEventListener('change',
 $('reset-btn').addEventListener('click',()=>updateFilters({city:'全部城市',cuisine:'全部菜系',year:'全部年份'}));
 document.querySelectorAll('[data-range]').forEach(b=>b.addEventListener('click',()=>{state.range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));drawTrend()}));
 document.querySelectorAll('[data-question]').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.question)));
-$('chat-form').addEventListener('submit',e=>{e.preventDefault();ask($('chat-input').value)});
+$('chat-form').addEventListener('submit',e=>{e.preventDefault();const input=$('chat-input');if (!state.busy && input.value.trim()) {ask(input.value);input.value=''}});
 $('info-btn').addEventListener('click',explainSource);$('footer-info-btn').addEventListener('click',explainSource);$('close-dialog').addEventListener('click',()=>$('info-dialog').close());
+cityGuide.start();
 init();
 setInterval(async()=>{if(!state.data||state.data.meta.mode!=='demo')return;try{let s=await(await fetch('/api/status')).json();if(s.mode==='real')location.reload()}catch{}},10000);
 

@@ -151,6 +151,8 @@ def llm_answer(query, filters, context, config, meta):
  with urllib.request.urlopen(req,timeout=35) as res: obj=json.loads(res.read())
  return obj['choices'][0]['message']['content']
 
+PUBLIC_FILES = ('/', '/index.html', '/app.js', '/styles.css', '/city-guide.js', '/city-atlas.json')
+
 class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
  def end_headers(self):
@@ -184,11 +186,11 @@ class Handler(SimpleHTTPRequestHandler):
    return
   if self.path.startswith('/config') or self.path.startswith('/.') or self.path.endswith('.py') or self.path.startswith('/data/'):
    self.send_error(403);return
-  if self.path.split('?',1)[0] not in ('/', '/index.html', '/app.js', '/styles.css'):
+  if self.path.split('?',1)[0] not in PUBLIC_FILES:
    self.send_error(404);return
   super().do_GET()
  def do_HEAD(self):
-  if self.path.split('?',1)[0] not in ('/', '/index.html', '/app.js', '/styles.css'):
+  if self.path.split('?',1)[0] not in PUBLIC_FILES:
    self.send_error(404);return
   super().do_HEAD()
  def do_POST(self):
