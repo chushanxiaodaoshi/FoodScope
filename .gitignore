@@ -1,0 +1,9 @@
+config.local.json
+.env
+.deps/
+__pycache__/
+data/real.json
+data/*.zip
+.embedding-deps/
+data/embedding-models/
+data/semantic-index*.npz

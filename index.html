@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>FoodScope · 城市餐饮指南</title><link rel="stylesheet" href="styles.css?v=guide9"></head>
+<body id="top"><header class="mast"><div class="wrap mast-inner"><a class="brand" href="#top"><i aria-hidden="true">✳</i>FoodScope</a><nav aria-label="主导航"><a href="#assistant-section">找餐厅</a><a href="#discover">逛城市</a><a href="#trend-section">看口碑</a><a href="#deep">深入探索</a></nav><button id="info-btn">数据来源 ↗</button></div></header>
+<main class="wrap"><section id="assistant-section" aria-labelledby="ask-title">
+<div class="opening"><div class="ask"><div class="byline">FoodScope 餐饮助手</div><h1 id="ask-title">下一餐，<br>想吃<span>点什么？</span></h1><p>从城市、菜系或用餐偏好出发，看看哪些餐厅值得一试。</p>
+<form id="chat-form"><input id="chat-input" aria-label="描述你的用餐需求" placeholder="想在哪里吃？有什么口味偏好？" maxlength="500" autocomplete="off"><button id="send-btn" type="submit">提问 ↗</button></form><div class="quick-prompts"><button data-question="推荐几家费城的日料餐厅">推荐费城日料 <span>↗</span></button><button data-question="最近的评分趋势怎样？是否出现下降？">最近口碑变好了吗？ <span>↗</span></button><button data-question="低分评论主要在抱怨什么？请提供原文证据。">差评都在说什么？ <span>↗</span></button></div></div>
+<figure class="cover"><svg aria-hidden="true" viewBox="0 0 300 250"><g transform="rotate(-16 148 125)"><ellipse cx="147" cy="124" rx="116" ry="96" fill="#f8edce" stroke="#483f2d" stroke-width="2"/><ellipse cx="147" cy="124" rx="104" ry="85" fill="none" stroke="#75815a" stroke-width="3" stroke-dasharray="2 5"/><ellipse cx="147" cy="124" rx="88" ry="71" fill="#f3dcaa" stroke="#8c7a54"/><g fill="none" stroke="#aa542a" stroke-width="1.8"><path d="M92.0 92 C 42 140 104 180 149 143 S 245 88 196 74 S 82 122 114 156 S 215 155 187 112 S 99 69 96 118"/><path d="M95.2 96 C 42 142 104 181 149 144 S 245 89 196 75 S 82 123 114 157 S 215 156 187 113 S 99 70 96 119"/><path d="M98.4 100 C 42 144 104 182 149 145 S 245 90 196 76 S 82 124 114 158 S 215 157 187 114 S 99 71 96 120"/><path d="M101.6 104 C 42 146 104 183 149 146 S 245 91 196 77 S 82 125 114 159 S 215 158 187 115 S 99 72 96 121"/><path d="M104.8 92 C 42 148 104 184 149 147 S 245 92 196 78 S 82 126 114 160 S 215 159 187 116 S 99 73 96 122"/><path d="M108.0 96 C 42 150 104 185 149 148 S 245 93 196 79 S 82 127 114 161 S 215 160 187 117 S 99 74 96 123"/><path d="M111.2 100 C 42 152 104 186 149 149 S 245 94 196 80 S 82 128 114 162 S 215 161 187 118 S 99 75 96 124"/><path d="M114.4 104 C 42 154 104 187 149 150 S 245 95 196 81 S 82 129 114 163 S 215 162 187 119 S 99 76 96 125"/><path d="M117.6 92 C 42 156 104 188 149 151 S 245 96 196 82 S 82 130 114 164 S 215 163 187 120 S 99 77 96 126"/><path d="M120.8 96 C 42 158 104 189 149 152 S 245 97 196 83 S 82 131 114 165 S 215 164 187 121 S 99 78 96 127"/><path d="M124.0 100 C 42 160 104 190 149 153 S 245 98 196 84 S 82 132 114 166 S 215 165 187 122 S 99 79 96 128"/><path d="M127.2 104 C 42 162 104 191 149 154 S 245 99 196 85 S 82 133 114 167 S 215 166 187 123 S 99 80 96 129"/><path d="M130.4 92 C 42 164 104 192 149 155 S 245 100 196 86 S 82 134 114 168 S 215 167 187 124 S 99 81 96 130"/><path d="M133.6 96 C 42 166 104 193 149 156 S 245 101 196 87 S 82 135 114 169 S 215 168 187 125 S 99 82 96 131"/><path d="M136.8 100 C 42 168 104 194 149 157 S 245 102 196 88 S 82 136 114 170 S 215 169 187 126 S 99 83 96 132"/><path d="M140.0 104 C 42 170 104 195 149 158 S 245 103 196 89 S 82 137 114 171 S 215 170 187 127 S 99 84 96 133"/></g><g fill="#4e713e" stroke="#355433"><path d="M147 117q-30-4-27-22 23-2 27 22m0 0q2-27 19-25 3 17-19 25m0 0q21-10 28 4-15 10-28-4"/></g></g></svg><figcaption><div><small>当前范围 · 菜系亮点</small><strong id="spotlight-name">—</strong></div><div><b id="spotlight-score">—</b><small>评论均分</small></div></figcaption><p id="spotlight-note"></p></figure></div>
+<div class="topics-line"><b>从评论里找</b><div id="topics"></div></div>
+<div class="responses"><div id="chat-thread" aria-live="polite"><div class="welcome"></div></div><aside id="evidence-box"><header><h3>回答引用的评论</h3><span id="evidence-count">—</span></header><div class="evidence-empty">提问后可查看评论原文。</div><div class="proof-note"></div></aside></div>
+</section>
+<section id="discover" class="chapter"><header class="heading"><h2>城市餐饮指南</h2><p>从城市与菜系的交会处，发现具体的餐厅。</p></header><dl class="facts"><div><dt>收录评论</dt><dd><span id="kpi-count">—</span></dd><small id="kpi-count-note"></small></div><div><dt>评论均分</dt><dd><span id="kpi-rating">—</span></dd><small id="kpi-rating-note"></small></div><div><dt>好评占比</dt><dd><span id="kpi-positive">—</span></dd><small id="kpi-pos-note"></small></div><div><dt>覆盖菜系</dt><dd><span id="kpi-cuisines">—</span></dd><small id="kpi-cuisine-note"></small></div></dl>
+<div class="scope"><div><b>筛选城市与菜系</b><small>同步更新分布图、餐厅列表及口碑趋势</small></div><div class="fields"><label>城市<select id="city-select"><option>全部城市</option></select></label><label>菜系<select id="cuisine-select"><option>全部菜系</option></select></label><label>年份<select id="year-select"><option>全部年份</option></select></label><button id="reset-btn">重置</button></div></div>
+<div class="choice-row"><article><h3>城市口碑比较</h3><p class="city-help">点击城市，查看下方分布图和餐厅。</p><div class="ranking-controls"><span>按样本评论均分比较</span></div><div id="city-ranking"></div><p id="city-feedback" role="status" aria-live="polite"></p></article><aside><h3>菜系口碑排行</h3><p class="city-help">点击菜系，查看下方分布图和餐厅。</p><div class="ranking-controls"><label>排序指标 <select id="ranking-metric"><option value="avg">平均星级</option><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option></select></label><label>显示 <select id="ranking-limit"><option>5</option><option selected>7</option><option>10</option></select> 项</label></div><div id="ranking"></div></aside></div>
+<div class="result-row"><article><header><h3 id="matrix-title">城市 × 菜系</h3><label>查看 <select id="matrix-metric"><option value="count">样本评论数</option><option value="restaurants">样本餐厅数</option><option value="mean">评论均分</option><option value="delta">相对当前样本均分</option></select></label></header><p id="matrix-summary" aria-live="polite"></p><div id="matrix"></div></article><article><header><h3>当前范围的餐厅</h3><span class="result-scope" id="restaurant-scope">全部城市</span></header><div id="restaurant-list"></div><a href="#chat-input">结合我的偏好，问问助手 ↗</a></article></div></section>
+<section id="trend-section" class="chapter"><header class="heading"><h2>餐饮趋势与口碑</h2><p>把评分放回时间里，看看好评是否稳定。</p></header>
+<p class="review-scope" id="review-scope" aria-live="polite"></p><div class="review-layout"><article><header><h3>月度口碑</h3><div class="segmented" role="group" aria-label="时间范围"><button data-range="12" class="active">近 12 个有评论月份</button><button data-range="24">近 24 个有评论月份</button><button data-range="all">全部</button></div></header><div class="trend-compare">
+<label>对照维度 <select id="trend-dimension"><option value="city">城市</option><option value="cuisine">菜系</option></select></label>
+<label>对照对象 <select id="trend-peer"><option value="">添加对照</option></select></label>
+</div><p class="legend"><i></i>本组平均评分　 <i></i>评论数 <span id="trend-peer-legend" hidden>　<span class="peer-mark"></span> <span id="trend-peer-name"></span></span></p><div id="trend-chart"></div><div class="timeline"><button id="trend-play" type="button">播放</button><input id="trend-time" type="range" min="1" value="1" aria-label="趋势播放月份"><output id="trend-month"></output></div><small id="trend-caption"></small><p class="timeline-impact" id="timeline-impact" aria-live="polite"></p><div class="reading"><b id="change-score"></b><div><strong id="change-label"></strong><p id="change-explain"></p></div></div></article><aside><header><h3>星级分布</h3><label>显示 <select id="rating-mode"><option value="count">数量</option><option value="share">比例</option></select></label></header><p class="rating-scope" id="rating-scope"></p><div id="rating-summary"></div><div id="rating-hist"></div></aside></div></section>
+<section id="deep" class="chapter">
+<header class="heading"><h2>深入探索</h2><p>比较评分分布，或查看评分与评论量的关系。</p></header>
+<label>图表 <select id="deep-chart-type"><option value="box">箱线图</option><option value="violin">小提琴图</option><option value="scatter">散点图</option></select></label>
+<fieldset id="scatter-options" hidden>
+<legend>散点图设置</legend>
+<label><input type="checkbox" id="scatter-log" checked> 对数横轴</label>
+<label><input type="checkbox" id="scatter-outliers" checked> 标出高评论量异常点</label>
+<label>放大低评论量区 <select id="scatter-zoom"><option value="1">完整范围</option><option value="0.5">放大 2 倍</option><option value="0.25">放大 4 倍</option></select></label>
+</fieldset>
+<p id="deep-note" class="city-help"></p><div id="deep-chart"></div>
+</section>
+</main><footer class="wrap"><div class="brand">FoodScope</div><div><span id="mode-badge">—</span> · <span id="report-date">—</span><small id="data-state"></small><small id="data-note"></small></div><details><summary>助手与数据说明</summary><span id="ai-mode">—</span><p id="ai-subtitle"></p><button id="footer-info-btn">查看数据口径</button></details></footer>
+<div class="toast" id="toast" role="status"></div>
+  <dialog id="info-dialog"><div class="modal-head"><h2>这份美食报告的数据从哪来？</h2><button id="close-dialog" aria-label="关闭">✕</button></div><div id="info-content"></div></dialog>
+  <script src="app.js?v=guide9"></script>
+<script>
+  // Reflect the existing filter and request states in both columns.
+  const matrixPanel = document.getElementById('matrix');
+  const matrixNote = document.getElementById('matrix-summary');
+  const restaurantPanel = document.getElementById('restaurant-list').closest('article');
+  const scopeLabel = document.getElementById('restaurant-scope');
+  const cityFeedback = document.getElementById('city-feedback');
+  let lastScope = '';
+  let matrixHeight = 0;
+  let interacted = false;
+  function reflectResults() {
+    const scope = ['city', 'cuisine', 'year'].map(key => document.getElementById(key + '-select').value);
+    const label = scope.filter((value, index) => index === 0 || !value.startsWith('全部')).join(' · ');
+    const loading = matrixNote.textContent.startsWith('正在加载');
+    const failed = matrixNote.textContent.includes('无法载入');
+    matrixPanel.style.minHeight = loading && matrixHeight ? matrixHeight + 'px' : '';
+    matrixPanel.setAttribute('aria-busy', String(loading));
+    if (matrixPanel.querySelector('table')) matrixHeight = matrixPanel.offsetHeight;
+    scopeLabel.textContent = label;
+    const [city, cuisine] = scope;
+    const selected = [city === '全部城市' ? '' : city, cuisine === '全部菜系' ? '' : cuisine].filter(Boolean);
+    const title = document.getElementById('matrix-title');
+    title.replaceChildren();
+    if (selected.length) {
+      const emphasis = document.createElement('strong');
+      emphasis.textContent = selected.join(' · ');
+      title.append(emphasis, city === '全部城市' ? ' · 城市分布' : cuisine === '全部菜系' ? ' · 菜系分布' : ' · 分布详情');
+    } else {
+      title.textContent = '城市 × 菜系';
+    }
+    if (lastScope && lastScope !== label) {
+      interacted = true;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        restaurantPanel.animate([{backgroundColor:'#e0ead7'}, {backgroundColor:'transparent'}], {duration:800});
+    }
+    lastScope = label;
+    if (interacted) {
+      cityFeedback.textContent = label + ' · 餐厅列表已更新' +
+        (loading ? '，热力图加载中…' : failed ? '，热力图暂时无法载入。' : '，热力图已更新。');
+    }
+    document.querySelectorAll('#city-ranking button').forEach(button =>
+      button.setAttribute('aria-pressed', String(button.classList.contains('active'))));
+  }
+  new MutationObserver(reflectResults).observe(matrixNote, {childList:true, subtree:true, characterData:true});
+  </script>
+</body>
+</html>

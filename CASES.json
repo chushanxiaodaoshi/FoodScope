@@ -1,0 +1,166 @@
+[
+  {
+    "question": "城市与菜系热力图",
+    "answer": "当前样本中评分靠前的是 咖啡甜点 4.00★（1841条评论）、亚洲融合 3.99★（733条评论）、其他餐饮 3.94★（1917条评论）。这是历史评论平均分，不等于实时餐厅星级；分差很小时，不建议据此认定高下。\n\n可核查评论 [YELP-001188]：This place is VERY crowded and not in a good way - unless you enjoy smelling other people's BO while you eat and drink. Gag! \n\n（本地检索模式：未配置模型 API Key，以上为数据计算和原文检索。）",
+    "tools": [
+      "get_city_cuisine_matrix",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-001188",
+      "YELP-001483",
+      "YELP-000986",
+      "YELP-012454",
+      "YELP-000582"
+    ]
+  },
+  {
+    "question": "最近的评分趋势",
+    "answer": "最近 3 个有评论月份的均分为 3.97★（358条），之前 3 个月为 4.00★（635条），相差 -0.03 分，整体来看变化不明显。这只能描述评论样本变化，不能说明造成变化的原因。\n\n可核查评论 [YELP-001188]：This place is VERY crowded and not in a good way - unless you enjoy smelling other people's BO while you eat and drink. Gag! \n\n（本地检索模式：未配置模型 API Key，以上为数据计算和原文检索。）",
+    "tools": [
+      "get_review_trends",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-001188",
+      "YELP-001483",
+      "YELP-000986",
+      "YELP-012454",
+      "YELP-000582"
+    ]
+  },
+  {
+    "question": "比较菜系评分稳定性",
+    "answer": "按菜系比较评论中位数与四分位距。美式 中位数 4.0 星，IQR 2.0（3424 条）、其他餐饮 中位数 4.0 星，IQR 2.0（1917 条）、咖啡甜点 中位数 4.0 星，IQR 2.0（1841 条）、披萨 中位数 4.0 星，IQR 2.0（1381 条）、海鲜 中位数 4.0 星，IQR 2.0（1343 条）、墨西哥菜 中位数 4.0 星，IQR 2.0（1273 条）、日料 中位数 4.0 星，IQR 2.0（913 条）、亚洲融合 中位数 4.0 星，IQR 2.0（733 条）",
+    "tools": [
+      "get_rating_statistics",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-001188",
+      "YELP-001483",
+      "YELP-000986",
+      "YELP-012454",
+      "YELP-000582"
+    ]
+  },
+  {
+    "question": "评分与评论数量相关吗",
+    "answer": "在 2673 家有完整数据的餐厅中，历史商家评分与总评论量的 Pearson r 为 0.217。相关性不代表因果。",
+    "tools": [
+      "get_correlation",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-001188",
+      "YELP-001483",
+      "YELP-000986",
+      "YELP-012454",
+      "YELP-000582"
+    ]
+  },
+  {
+    "question": "推荐几家费城日料餐厅",
+    "answer": "费城 / 日料 / 全部年份 · 找到 5 家候选。按历史商家评分（75%）和对数归一化总评论量（25%）排序。环境等偏好请对照原文，样本覆盖有限。",
+    "tools": [
+      "search_restaurants",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-008001",
+      "YELP-000649",
+      "YELP-006752",
+      "YELP-001663",
+      "YELP-013199",
+      "YELP-004397",
+      "YELP-008798"
+    ],
+    "context": {
+      "filters": {
+        "city": "费城",
+        "cuisine": "日料",
+        "year": "全部年份"
+      },
+      "page_filters": {
+        "city": "全部城市",
+        "cuisine": "全部菜系",
+        "year": "全部年份"
+      },
+      "minimum": 0.0,
+      "ids": [
+        "4e9fd8ea7d60b94a0930",
+        "d8d859c72f39baa3e29c",
+        "b926e4ca448852e65491",
+        "9bfb3cbc65341aaa3d37",
+        "19da6a4a3dfd775da7d0"
+      ]
+    },
+    "restaurants": [
+      [
+        "Cafe Square One",
+        4.5
+      ],
+      [
+        "Tomo Sushi & Ramen",
+        4.5
+      ],
+      [
+        "J Sushi",
+        4.5
+      ],
+      [
+        "Cheu Noodle Bar",
+        4.0
+      ],
+      [
+        "Crazy Sushi",
+        4.0
+      ]
+    ]
+  },
+  {
+    "question": "最好4.5星以上",
+    "answer": "费城 / 日料 / 全部年份 · 找到 3 家候选。按历史商家评分（75%）和对数归一化总评论量（25%）排序。环境等偏好请对照原文，样本覆盖有限。",
+    "tools": [
+      "search_restaurants",
+      "search_reviews"
+    ],
+    "evidence": [
+      "YELP-008001",
+      "YELP-000649",
+      "YELP-006752"
+    ],
+    "context": {
+      "filters": {
+        "city": "费城",
+        "cuisine": "日料",
+        "year": "全部年份"
+      },
+      "page_filters": {
+        "city": "全部城市",
+        "cuisine": "全部菜系",
+        "year": "全部年份"
+      },
+      "minimum": 4.5,
+      "ids": [
+        "4e9fd8ea7d60b94a0930",
+        "d8d859c72f39baa3e29c",
+        "b926e4ca448852e65491"
+      ]
+    },
+    "restaurants": [
+      [
+        "Cafe Square One",
+        4.5
+      ],
+      [
+        "Tomo Sushi & Ramen",
+        4.5
+      ],
+      [
+        "J Sushi",
+        4.5
+      ]
+    ]
+  }
+]
